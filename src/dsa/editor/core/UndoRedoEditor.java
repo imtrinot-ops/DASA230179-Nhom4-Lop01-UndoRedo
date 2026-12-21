@@ -61,8 +61,7 @@ public class UndoRedoEditor {
                 left, right,
                 node, node, 1,
                 right, idxBefore,
-                right, idxAfter,
-                String.valueOf(ch)
+                right, idxAfter
         );
         recordNewAction(action);
     }
@@ -106,8 +105,7 @@ public class UndoRedoEditor {
                 left, right,
                 first, last, k,
                 right, idxBefore,
-                right, idxAfter,
-                text
+                right, idxAfter
         );
         recordNewAction(action);
     }
@@ -135,8 +133,7 @@ public class UndoRedoEditor {
                 left, right,
                 deleted, deleted, 1,
                 right, idxBefore,
-                right, idxAfter,
-                String.valueOf(deleted.ch)
+                right, idxAfter
         );
         recordNewAction(action);
         return true;
@@ -164,8 +161,7 @@ public class UndoRedoEditor {
                 left, right,
                 deleted, deleted, 1,
                 deleted, idx, // Truoc khi xoa, cursor dang dung ngay tai nut deleted!
-                right, idx,   // Sau khi xoa, cursor dung tai nut right!
-                String.valueOf(deleted.ch)
+                right, idx
         );
         recordNewAction(action);
         return true;
@@ -186,7 +182,6 @@ public class UndoRedoEditor {
 
         CharNode cursorBefore = buffer.getCursorNode();
         int idxBefore = buffer.getCursorIndex();
-        String preview = buffer.toPlainText();
 
         buffer.spliceOut(head, tail, totalCount);
         buffer.restoreCursor(tail, 0);
@@ -197,8 +192,7 @@ public class UndoRedoEditor {
                 head, tail,
                 first, last, totalCount,
                 cursorBefore, idxBefore,
-                tail, 0,
-                preview
+                tail, 0
         );
         recordNewAction(action);
         return true;
