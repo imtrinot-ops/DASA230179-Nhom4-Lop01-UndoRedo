@@ -1,6 +1,6 @@
 # Đồ án Cấu trúc dữ liệu và Giải thuật (DASA230179)
 
-- **Tên nhóm:** Nhóm 4
+- **Tên nhóm:** Nhóm 4 - Lớp 01
 - **Tên đề tài:** Đề tài #6 — Trình soạn thảo có Undo / Redo
 - **Giảng viên hướng dẫn:** ThS. Lê Quang Thái
 
