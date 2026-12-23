@@ -44,7 +44,6 @@ public class ActionStack {
         data = newData;
     }
 
-
     public boolean isEmpty(){
         return top == 0;
     }
@@ -99,7 +98,7 @@ public class ActionStack {
             if (i>0){
                 result += ", ";
             }
-            result+= data[i].describe();
+            result+= data[top - 1 -i].describe();
         }
         result+= "]";
         return result;
