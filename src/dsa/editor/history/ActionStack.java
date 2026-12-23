@@ -98,10 +98,9 @@ public class ActionStack {
             if (i>0){
                 result += ", ";
             }
-            result+= data[top - 1 -i].describe();
+            result+= data[top - 1 - i].describe();
         }
         result+= "]";
         return result;
-
     }
 }
