@@ -30,7 +30,6 @@ public class ActionStack {
         return top; 
     }
 
-
     public int capacity(){
         return data.length;
     }
