@@ -1,1 +1,7 @@
-
+out/
+*.class
+.vscode/
+.idea/
+*.iml
+.DS_Store
+*.tmp

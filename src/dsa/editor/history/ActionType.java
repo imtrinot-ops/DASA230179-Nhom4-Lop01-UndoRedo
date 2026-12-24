@@ -1,17 +1,12 @@
 package dsa.editor.history;
+
 /**
- * CAC LOAI THAO TAC DUOC HO TRO:
- *
- * INSERT_CHAR: Chen mot ky tu.
- * INSERT_TEXT: Chen mot chuoi.
- * DELETE_LEFT: Xoa ky tu ben trai con tro.
- * DELETE_RIGHT: Xoa ky tu ben phai con tro.
- * CLEAR_ALL: Xoa toan bo van ban.
+ * Cac loai thao tac bien doi van ban (theo tung dong) co the Undo / Redo.
  */
 public enum ActionType {
-    INSERT_CHAR,
-    INSERT_TEXT,
-    DELETE_LEFT,
-    DELETE_RIGHT,
-    CLEAR_ALL
+    INSERT_LINE,  // Chen 1 dong moi (truoc hoac sau con tro dong)
+    DELETE_LINE,  // Xoa dong hien tai
+    EDIT_LINE,    // Sua noi dung dong hien tai
+    CLEAR_ALL,    // Xoa toan bo cac dong trong van ban
+    BATCH         // Gop nhieu thao tac lien tiep thanh 1 buoc Undo (Replace All, BEGIN..COMMIT, Auto-Group)
 }
