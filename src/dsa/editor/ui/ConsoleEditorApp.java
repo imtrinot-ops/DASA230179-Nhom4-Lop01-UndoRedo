@@ -7,15 +7,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
-/**
- * Giao dien dong lenh (Console CLI) truc quan cho Trinh soan thao van ban theo tung dong co Undo/Redo.
- * SU DUNG BufferedReader (java.io), TUYET DOI KHONG DUNG java.util.Scanner.
- *
- * Hien thi dong thoi:
- *   1. Noi dung van ban danh so dong + mui ten con tro dong '>'
- *   2. So do Danh sach lien ket kep [DAU] <-> [L1] <-> >[L2] <-> [CUOI]
- *   3. Trang thai 2 ngan xep UNDO/REDO + Dung luong bo nho lich su (bytes) + Che do Gop lenh
- */
 public class ConsoleEditorApp {
 
     public static void main(String[] args) throws IOException {
@@ -304,9 +295,6 @@ public class ConsoleEditorApp {
         System.out.println("------------------------------------------------------------------------------");
     }
 
-    /**
-     * Kich ban Demo tu dong 6 buoc trinh dien day du chuc nang bat buoc + 2 yeu cau nang cao.
-     */
     private static void runPresentationDemo(UndoRedoEditor editor) {
         System.out.println("\n>>> BAT DAU KICH BAN DEMO TU DONG (BAT BUOC + 2 YEU CAU NANG CAO) <<<");
         editor.resetAll();

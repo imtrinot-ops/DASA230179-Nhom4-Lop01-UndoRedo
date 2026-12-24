@@ -6,10 +6,6 @@ import dsa.editor.core.UndoRedoEditor;
 import java.io.File;
 import java.io.IOException;
 
-/**
- * Bo kiem thu tu dong 16 Test Cases + Stress Benchmark 50.000 dong.
- * Kiem chung 100% cac chuc nang bat buoc va ca 2 yeu cau nang cao cua de tai #6!
- */
 public class SelfTestSuite {
     private static int passed = 0;
     private static int failed = 0;
@@ -27,7 +23,6 @@ public class SelfTestSuite {
     public static void main(String[] args) throws IOException {
         System.out.println("=== CHAY BO KIEM THU TU DONG (16 TEST CASES) & BENCHMARK HIEU NANG ===");
 
-        // TC01: Khoi tao rong & kiem tra bien an toan
         UndoRedoEditor ed = new UndoRedoEditor();
         check("TC01 - Khoi tao rong & cac thao tac bien an toan",
                 ed.getBuffer().isEmpty()
@@ -42,7 +37,6 @@ public class SelfTestSuite {
                         && !ed.redo(),
                 "Trang thai khoi tao rong khong hop le");
 
-        // TC02: Chen dong sau/truoc & bat bien con tro dong 1-based
         ed.insertLineAfter("Dong 1");
         ed.insertLineAfter("Dong 3");
         ed.insertLineBefore("Dong 2");
@@ -53,7 +47,6 @@ public class SelfTestSuite {
                         && "Dong 1\nDong 2\nDong 3".equals(ed.getBuffer().toPlainText()),
                 ed.getBuffer().toPlainText());
 
-        // TC03: Di chuyen con tro dong (UP, DOWN, TOP, BOT, GOTO 2 dau)
         ed.moveUp();
         boolean atLine1 = ed.getBuffer().getCursorLineNumber() == 1 && !ed.moveUp();
         ed.moveBottom();
@@ -64,7 +57,6 @@ public class SelfTestSuite {
                 atLine1 && atLine3 && atLine2,
                 "cursorLine=" + ed.getBuffer().getCursorLineNumber());
 
-        // TC04: Sua noi dung dong + Undo/Redo khoi phuc dung oldText/newText
         ed.editCurrentLine("Dong 2 (da sua)");
         boolean editedOk = "Dong 2 (da sua)".equals(ed.getBuffer().getCurrentLineText());
         ed.undo();
@@ -75,17 +67,16 @@ public class SelfTestSuite {
                 editedOk && undoEditOk && redoEditOk,
                 ed.getBuffer().toPlainText());
 
-        // TC05: Xoa dong giua, xoa dong cuoi & Undo/Redo khoi phuc chinh xac con tro
-        ed.deleteCurrentLine(); // Xoa Dong 2 -> con Dong 1, Dong 3; con tro xuong Dong 3 (line 2)
+        ed.deleteCurrentLine();
         boolean afterDelMid = ed.getBuffer().getLineCount() == 2
                 && ed.getBuffer().getCursorLineNumber() == 2
                 && "Dong 3".equals(ed.getBuffer().getCurrentLineText());
-        ed.deleteCurrentLine(); // Xoa Dong 3 (dong cuoi) -> con Dong 1 (line 1)
+        ed.deleteCurrentLine();
         boolean afterDelLast = ed.getBuffer().getLineCount() == 1
                 && ed.getBuffer().getCursorLineNumber() == 1
                 && "Dong 1".equals(ed.getBuffer().getCurrentLineText());
-        ed.undo(); // Khoi phuc Dong 3
-        ed.undo(); // Khoi phuc Dong 2 (da sua)
+        ed.undo();
+        ed.undo();
         boolean afterUndoBoth = ed.getBuffer().getLineCount() == 3
                 && ed.getBuffer().getCursorLineNumber() == 2
                 && "Dong 1\nDong 2 (da sua)\nDong 3".equals(ed.getBuffer().toPlainText());
@@ -93,24 +84,21 @@ public class SelfTestSuite {
                 afterDelMid && afterDelLast && afterUndoBoth,
                 ed.getBuffer().toPlainText());
 
-        // TC06: Undo toan bo ve rong & Redo toan bo khoi phuc 100%
-        while (ed.undo()) { /* undo het */ }
+        while (ed.undo()) {  }
         boolean emptyAfterUndo = ed.getBuffer().isEmpty() && ed.getBuffer().getCursorLineNumber() == 0;
-        while (ed.redo()) { /* redo het */ }
+        while (ed.redo()) {  }
         boolean restoredAfterRedo = ed.getBuffer().getLineCount() == 1
                 && "Dong 1".equals(ed.getBuffer().toPlainText());
         check("TC06 - Undo toan bo ve rong & Redo toan bo khoi phuc 100%",
                 emptyAfterUndo && restoredAfterRedo,
                 ed.getBuffer().toPlainText());
 
-        // TC07: Quy tac xoa sach redoStack khi phat sinh thao tac sua moi
-        ed.undo(); // quay ve 2 dong, redoStack co 1 lenh
+        ed.undo();
         ed.insertLineAfter("Nhanh moi");
         check("TC07 - Chinh sua moi tu dong xoa sach redoStack",
                 ed.getRedoStack().isEmpty() && ed.getBuffer().getLineCount() == 3,
                 "redoSize=" + ed.getRedoStack().size());
 
-        // TC08: Clear All & Undo Clear All khoi phuc toan bo trong O(1)
         String beforeClear = ed.getBuffer().toPlainText();
         ed.clearAll();
         boolean clearedOk = ed.getBuffer().isEmpty() && ed.getBuffer().getCursorLineNumber() == 0;
@@ -120,7 +108,6 @@ public class SelfTestSuite {
                 clearedOk && unclearedOk,
                 ed.getBuffer().toPlainText());
 
-        // TC09: Tim kiem (FIND) tren nhieu dong, ke ca xuat hien nhieu lan tren 1 dong
         UndoRedoEditor fr = new UndoRedoEditor();
         fr.insertLineAfter("DSA rat hay va DSA rat quan trong");
         fr.insertLineAfter("Hoc lap trinh Java");
@@ -133,7 +120,6 @@ public class SelfTestSuite {
                         && matches.getLineNumber(2) == 3 && matches.getColIndex(2) == 10,
                 "matchCount=" + matches.size());
 
-        // TC10: Thay the dong hien tai (REP) & Thay the toan van ban (REPALL) + Undo 1 buoc!
         fr.moveTop();
         int repLine = fr.replaceInCurrentLine("rat", "cuc");
         boolean repLineOk = repLine == 2
@@ -142,14 +128,13 @@ public class SelfTestSuite {
         boolean repAllOk = repAll == 3
                 && "CTDL cuc hay va CTDL cuc quan trong\nHoc lap trinh Java\nDo an mon CTDL nhom 4"
                 .equals(fr.getBuffer().toPlainText());
-        fr.undo(); // Chi 1 lan Undo phai hoan tac CA dong 1 va dong 3!
+        fr.undo();
         boolean undoRepAllOk = "DSA cuc hay va DSA cuc quan trong\nHoc lap trinh Java\nDo an mon DSA nhom 4"
                 .equals(fr.getBuffer().toPlainText());
         check("TC10 - Thay the dong hien tai & Thay the toan van ban (1 buoc Undo)",
                 repLineOk && repAllOk && undoRepAllOk,
                 fr.getBuffer().toPlainText());
 
-        // TC11: Mo va Luu file .txt (UTF-8 tieng Viet)
         File tmpFile = File.createTempFile("dsa_editor_test_", ".txt");
         tmpFile.deleteOnExit();
         UndoRedoEditor ioEd = new UndoRedoEditor();
@@ -167,7 +152,6 @@ public class SelfTestSuite {
                         && ioReader.getUndoStack().isEmpty(),
                 "saved=" + savedLines + ", loaded=" + loadedLines);
 
-        // TC12 [NANG CAO 1A]: Gop nhieu thao tac lien tiep chu dong (BEGIN .. COMMIT)
         UndoRedoEditor grp = new UndoRedoEditor();
         grp.insertLineAfter("Goc");
         grp.beginGroup("SOAN_DOAN_VAN");
@@ -177,43 +161,41 @@ public class SelfTestSuite {
         grp.insertLineAfter("Cau 3");
         int groupedCount = grp.commitGroup();
         boolean beforeGrpUndo = grp.getBuffer().getLineCount() == 4 && grp.getUndoStack().size() == 2;
-        grp.undo(); // 1 buoc Undo phai xoa sach ca 4 thao tac trong nhom!
+        grp.undo();
         boolean afterGrpUndo = "Goc".equals(grp.getBuffer().toPlainText()) && grp.getBuffer().getLineCount() == 1;
-        grp.redo(); // 1 buoc Redo phai tai tao lai toan bo!
+        grp.redo();
         boolean afterGrpRedo = "Goc\nCau 1\nCau 2 da chinh sua\nCau 3".equals(grp.getBuffer().toPlainText());
         check("TC12 [Nang cao 1A] - Gop thao tac chu dong BEGIN..COMMIT thanh 1 buoc Undo/Redo",
                 groupedCount == 4 && beforeGrpUndo && afterGrpUndo && afterGrpRedo,
                 grp.getBuffer().toPlainText());
 
-        // TC13 [NANG CAO 1B]: Tu dong gop thao tac lien tiep (Auto-Group / Coalescing)
         UndoRedoEditor auto = new UndoRedoEditor();
         auto.setAutoGroupEnabled(true);
         auto.insertLineAfter("A");
         auto.insertLineAfter("B");
-        auto.insertLineAfter("C"); // 3 lenh chen lien tiep -> gop thanh 1 buoc!
+        auto.insertLineAfter("C");
         boolean coalescedInserts = auto.getUndoStack().size() == 1;
         auto.editCurrentLine("C1");
         auto.editCurrentLine("C2");
-        auto.editCurrentLine("C3"); // 3 lenh sua lien tiep cung dong 3 -> gop thanh 1 buoc!
+        auto.editCurrentLine("C3");
         boolean coalescedEdits = auto.getUndoStack().size() == 2;
-        auto.undo(); // 1 buoc Undo quay thang C3 -> C!
+        auto.undo();
         boolean undoEditJump = "C".equals(auto.getBuffer().getCurrentLineText());
-        auto.undo(); // 1 buoc Undo nua xoa sach ca A, B, C!
+        auto.undo();
         boolean undoInsertAll = auto.getBuffer().isEmpty();
         check("TC13 [Nang cao 1B] - Tu dong gop (Auto-Group) chen lien tiep & sua lien tiep cung 1 dong",
                 coalescedInserts && coalescedEdits && undoEditJump && undoInsertAll,
                 "undoSize=" + auto.getUndoStack().size() + ", text=" + auto.getBuffer().toPlainText());
 
-        // TC14 [NANG CAO 2]: Gioi han bo nho lich su thao tac (MEMLIMIT + mang vong)
         UndoRedoEditor memEd = new UndoRedoEditor();
-        memEd.setHistoryMemoryLimit(900); // Chi cho phep toi da 900 bytes lich su
+        memEd.setHistoryMemoryLimit(900);
         for (int i = 1; i <= 20; i++) {
             memEd.insertLineAfter("Dong du lieu so " + i + " kiem thu gioi han bo nho");
         }
         long usedBytes = memEd.getTotalHistoryMemoryBytes();
         int evicted = memEd.getEvictedHistoryCount();
         int undoableSteps = memEd.getUndoStack().size();
-        // Van Undo chinh xac tat ca cac buoc con giu trong han muc bo nho!
+
         int actualUndone = 0;
         while (memEd.undo()) {
             actualUndone++;
@@ -223,7 +205,6 @@ public class SelfTestSuite {
                         && memEd.getBuffer().getLineCount() == 20 - undoableSteps,
                 "usedBytes=" + usedBytes + ", evicted=" + evicted + ", undoable=" + undoableSteps);
 
-        // TC15: Undo/Redo khong gioi han (1.000 buoc vuot xa suc chua khoi tao = 8)
         UndoRedoEditor unl = new UndoRedoEditor();
         for (int i = 1; i <= 1000; i++) {
             unl.insertLineAfter("Line " + i);
@@ -241,12 +222,11 @@ public class SelfTestSuite {
                 pushed1000 && undone1000 && redone1000,
                 "lines=" + unl.getBuffer().getLineCount());
 
-        // TC16: Stress Benchmark 50.000 dong (chen giua + Undo + Redo)
         int N = 50_000;
         UndoRedoEditor bench = new UndoRedoEditor();
         bench.insertLineAfter("DONG DAU");
         bench.insertLineAfter("DONG CUOI");
-        bench.moveTop(); // Dat con tro o DONG DAU de moi lan chen deu o GIUA danh sach (truoc DONG CUOI)
+        bench.moveTop();
 
         long t0 = System.nanoTime();
         for (int i = 0; i < N; i++) {

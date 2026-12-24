@@ -3,17 +3,8 @@ package dsa.editor.core;
 import dsa.editor.ds.DoublyLinkedLineBuffer;
 import dsa.editor.ds.LineNode;
 
-/**
- * Bo Tim kiem va Thay the tu cai dat truc tiep tren Danh sach lien ket kep theo tung dong.
- * Khong su dung java.util.* hay bieu thuc chinh quy (Regex).
- */
 public class FindReplaceEngine {
 
-    /**
-     * Tim tat ca vi tri (so dong 1-based, chi so cot 0-based) xuat hien cua 'keyword'
-     * tren toan bo cac dong cua DoublyLinkedLineBuffer.
-     * Do phuc tap: O(T * M) trong truong hop xau nhat (T = tong so ky tu van ban, M = do dai keyword).
-     */
     public static SearchMatchList findAll(DoublyLinkedLineBuffer buffer, String keyword) {
         SearchMatchList matches = new SearchMatchList();
         if (keyword == null || keyword.length() == 0 || buffer.isEmpty()) {
@@ -35,9 +26,6 @@ public class FindReplaceEngine {
         return matches;
     }
 
-    /**
-     * Dem so lan xuat hien khong chong lap cua 'target' trong chuoi 'source'.
-     */
     public static int countNonOverlapping(String source, String target) {
         if (source == null || target == null || target.length() == 0) {
             return 0;
@@ -57,10 +45,6 @@ public class FindReplaceEngine {
         return count;
     }
 
-    /**
-     * Tu cai dat thay the tat ca chuoi con 'target' bang 'replacement' trong 1 dong
-     * bang StringBuilder (khong dung Regex / String.replaceAll).
-     */
     public static String replaceAllInLine(String source, String target, String replacement) {
         if (source == null || target == null || target.length() == 0) {
             return source;

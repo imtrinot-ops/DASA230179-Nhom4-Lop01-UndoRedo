@@ -1,9 +1,5 @@
 package dsa.editor.core;
 
-/**
- * Mang dong tu cai dat luu danh sach ket qua tim kiem theo cap (so dong 1-based, vi tri cot 0-based).
- * Thay the hoan toan java.util.ArrayList bang 2 mang int[] nguyen thuy song song (tranh Autoboxing).
- */
 public class SearchMatchList {
     private int[] lineNumbers;
     private int[] colIndices;

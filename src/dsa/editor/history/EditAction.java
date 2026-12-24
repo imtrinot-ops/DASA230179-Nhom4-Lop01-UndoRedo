@@ -2,40 +2,24 @@ package dsa.editor.history;
 
 import dsa.editor.ds.LineNode;
 
-/**
- * Doi tuong luu tru thong tin cua 1 thao tac chinh sua (Command / Delta Pattern) cho van ban theo dong.
- *
- * Ho tro 3 nhom thao tac:
- *   1. Bien doi cau truc dong (INSERT_LINE, DELETE_LINE, CLEAR_ALL): luu cap nut neo (leftAnchor, rightAnchor)
- *      va doan nut [firstNode .. lastNode] -> Undo/Redo dat O(1) tuyet doi!
- *   2. Sua noi dung dong (EDIT_LINE): luu tham chieu targetNode + oldText + newText -> Undo/Redo dat O(1)!
- *   3. Gop nhieu thao tac lien tiep (BATCH): luu mang con subActions[] -> Undo duyet nguoc, Redo duyet xuoi!
- *
- * Dong thoi tinh uoc luong bo nho (estimateMemoryBytes) phuc vu tinh nang nang cao:
- * "Gioi han bo nho danh cho lich su thao tac".
- */
 public class EditAction {
     public final ActionType type;
-    public final boolean isInsertion; // true: INSERT_LINE; false: DELETE_LINE / CLEAR_ALL
+    public final boolean isInsertion;
 
-    // Nhom 1: Bien doi cau truc dong (INSERT_LINE, DELETE_LINE, CLEAR_ALL)
     public final LineNode leftAnchor;
     public final LineNode rightAnchor;
     public final LineNode firstNode;
     public final LineNode lastNode;
     public final int lineCountDelta;
 
-    // Nhom 2: Sua noi dung 1 dong (EDIT_LINE)
     public final LineNode targetNode;
     public final String oldText;
     public final String newText;
 
-    // Nhom 3: Gop nhieu thao tac lien tiep thanh 1 buoc Undo (BATCH)
     public final String batchLabel;
     public final EditAction[] subActions;
     public final int subCount;
 
-    // Trang thai con tro dong ngay TRUOC va ngay SAU thao tac de khoi phuc O(1)
     public final LineNode cursorBeforeNode;
     public final int cursorBeforeLine;
     public final LineNode cursorAfterNode;
@@ -83,9 +67,6 @@ public class EditAction {
         this.estimatedBytes = computeEstimatedBytes();
     }
 
-    /**
-     * Tao EditAction cho cac thao tac them / xoa dong (INSERT_LINE, DELETE_LINE, CLEAR_ALL).
-     */
     public static EditAction forLineStructure(ActionType type,
                                               boolean isInsertion,
                                               LineNode leftAnchor,
@@ -108,9 +89,6 @@ public class EditAction {
         );
     }
 
-    /**
-     * Tao EditAction cho thao tac sua noi dung 1 dong (EDIT_LINE).
-     */
     public static EditAction forLineEdit(LineNode targetNode,
                                          String oldText,
                                          String newText,
@@ -125,9 +103,6 @@ public class EditAction {
         );
     }
 
-    /**
-     * Tao EditAction cho nhom nhieu thao tac lien tiep duoc gop thanh 1 buoc Undo (BATCH).
-     */
     public static EditAction forBatch(String label, EditAction[] actions, int count) {
         EditAction[] copy = new EditAction[count];
         for (int i = 0; i < count; i++) {
@@ -148,7 +123,7 @@ public class EditAction {
     }
 
     private long computeEstimatedBytes() {
-        long bytes = 96L; // Header + cac truong tham chieu co ban cua EditAction tren JVM 64-bit
+        long bytes = 96L;
         if (type == ActionType.EDIT_LINE) {
             bytes += 40L + 2L * (oldText != null ? oldText.length() : 0);
             bytes += 40L + 2L * (newText != null ? newText.length() : 0);
@@ -158,11 +133,11 @@ public class EditAction {
                 bytes += subActions[i].estimateMemoryBytes();
             }
         } else {
-            // INSERT_LINE, DELETE_LINE, CLEAR_ALL: cong uoc luong chuoi cua cac dong bi tac dong
+
             if (lineCountDelta == 1 && firstNode != null) {
                 bytes += firstNode.estimateMemoryBytes();
             } else if (firstNode != null && lastNode != null) {
-                // Duyet doan dong trong CLEAR_ALL (chay 1 lan luc tao action)
+
                 LineNode p = firstNode;
                 int visited = 0;
                 while (p != null && visited < lineCountDelta) {

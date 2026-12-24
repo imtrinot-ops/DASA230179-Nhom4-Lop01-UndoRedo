@@ -1,26 +1,14 @@
 package dsa.editor.history;
 
-/**
- * Ngan xep (Stack - LIFO) tu cai dat 100% bang MANG VONG DONG (Resizable Circular Array).
- * TUYET DOI KHONG SU DUNG java.util.Stack, java.util.ArrayDeque, hay java.util.Arrays.
- *
- * HO TRO DONG THOI CA YEU CAU BAT BUOC VA YEU CAU NANG CAO:
- * 1. Mac dinh (maxMemoryBytes == 0): Khong gioi han so buoc Undo/Redo! Khi mang day tu nhan doi
- *    kich thuoc (grow()) -> push dat O(1) khau hao (amortized O(1)).
- * 2. Khi bat gioi han bo nho (maxMemoryBytes > 0): Theo doi tong bo nho currentMemoryBytes.
- *    Neu vuot qua nguong maxMemoryBytes, tu dong day (evict) thao tac CU NHAT o DAY ngan xep
- *    trong O(1) nho chi so mang vong 'head' ma khong can dich chuyen toan bo mang!
- * 3. Moi thao tac pop(), clear(), evictOldest() deu gan null de tranh ro ri bo nho (Object Loitering).
- */
 public class ActionStack {
     private static final int INITIAL_CAPACITY = 8;
 
     private EditAction[] data;
-    private int head;                // Chi so phan tu DAY (cu nhat) trong mang vong
-    private int size;                // So phan tu hien co; DINH nam tai (head + size - 1) % data.length
-    private long maxMemoryBytes;     // 0 = khong gioi han; > 0 = gioi han bo nho (byte)
-    private long currentMemoryBytes; // Tong uoc luong bo nho (byte) cua cac EditAction trong Stack
-    private int evictedCount;        // Dem so lenh cu da bi loai bo do vuot gioi han bo nho
+    private int head;
+    private int size;
+    private long maxMemoryBytes;
+    private long currentMemoryBytes;
+    private int evictedCount;
 
     public ActionStack() {
         this.data = new EditAction[INITIAL_CAPACITY];
@@ -31,10 +19,6 @@ public class ActionStack {
         this.evictedCount = 0;
     }
 
-    /**
-     * Dat gioi han bo nho cho ngan xep (bytes). Truyen 0 de tat gioi han (khong gioi han so buoc).
-     * Neu dang co du lieu vuot nguong moi, tu dong loai bo cac lenh cu nhat tu day len.
-     */
     public void setMaxMemoryBytes(long maxMemoryBytes) {
         if (maxMemoryBytes < 0) {
             throw new IllegalArgumentException("Gioi han bo nho khong duoc am!");
@@ -59,9 +43,6 @@ public class ActionStack {
         this.evictedCount = 0;
     }
 
-    /**
-     * Day 1 thao tac vao dinh Stack: O(1) khau hao.
-     */
     public void push(EditAction action) {
         if (action == null) {
             throw new IllegalArgumentException("Khong the push thao tac null vao Stack");
@@ -76,16 +57,13 @@ public class ActionStack {
         enforceMemoryLimit();
     }
 
-    /**
-     * Lay va xoa thao tac o dinh Stack: O(1).
-     */
     public EditAction pop() {
         if (size == 0) {
             throw new RuntimeException("Stack rong - khong the pop!");
         }
         int topIdx = (head + size - 1) % data.length;
         EditAction item = data[topIdx];
-        data[topIdx] = null; // Tranh memory leak (object loitering)
+        data[topIdx] = null;
         size--;
         currentMemoryBytes -= item.estimateMemoryBytes();
         if (size == 0) {
@@ -95,9 +73,6 @@ public class ActionStack {
         return item;
     }
 
-    /**
-     * Xem thao tac o dinh Stack ma khong xoa: O(1).
-     */
     public EditAction peek() {
         if (size == 0) {
             throw new RuntimeException("Stack rong - khong the peek!");
@@ -106,9 +81,6 @@ public class ActionStack {
         return data[topIdx];
     }
 
-    /**
-     * Thay the thao tac ngay tai dinh Stack (dung khi tu dong gop thao tac lien tiep): O(1).
-     */
     public void replaceTop(EditAction updatedAction) {
         if (size == 0) {
             throw new RuntimeException("Stack rong - khong the replaceTop!");
@@ -124,9 +96,6 @@ public class ActionStack {
         enforceMemoryLimit();
     }
 
-    /**
-     * Xoa sach toan bo Stack va gan null tung o de GC giai phong bo nho ngay lap tuc.
-     */
     public void clear() {
         for (int i = 0; i < size; i++) {
             data[(head + i) % data.length] = null;
@@ -148,15 +117,12 @@ public class ActionStack {
         return data.length;
     }
 
-    /**
-     * Loai bo phan tu CU NHAT o day Stack trong O(1) nho chi so mang vong head.
-     */
     public void evictOldest() {
         if (size == 0) {
             return;
         }
         EditAction oldest = data[head];
-        data[head] = null; // Giai phong tham chieu cho GC
+        data[head] = null;
         head = (head + 1) % data.length;
         size--;
         currentMemoryBytes -= oldest.estimateMemoryBytes();
@@ -167,10 +133,6 @@ public class ActionStack {
         }
     }
 
-    /**
-     * Dam bao tong bo nho khong vuot qua maxMemoryBytes (khi maxMemoryBytes > 0).
-     * Giu lai it nhat 1 lenh moi nhat neu 1 lenh don le lon hon han muc, tru khi nguong bang 0.
-     */
     private void enforceMemoryLimit() {
         if (maxMemoryBytes <= 0) {
             return;
@@ -180,9 +142,6 @@ public class ActionStack {
         }
     }
 
-    /**
-     * Tu mo rong mang gap doi dung luong va trai thang mang vong ve chi so 0..size-1.
-     */
     private void grow() {
         EditAction[] bigger = new EditAction[data.length * 2];
         for (int i = 0; i < size; i++) {
@@ -192,9 +151,6 @@ public class ActionStack {
         head = 0;
     }
 
-    /**
-     * Bieu dien trang thai Stack tu DAY -> DINH kem thong tin dung luong bo nho.
-     */
     public String toDebugString(int maxItems) {
         String memInfo = (maxMemoryBytes > 0)
                 ? ("size=" + size + ", mem=" + currentMemoryBytes + "/" + maxMemoryBytes + "B, evicted=" + evictedCount)

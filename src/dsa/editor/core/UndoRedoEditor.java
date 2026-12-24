@@ -8,38 +8,20 @@ import dsa.editor.history.EditAction;
 
 import java.io.IOException;
 
-/**
- * Bo dieu phoi trung tam cua Trinh soan thao van ban theo dong co Undo/Redo.
- *
- * Dap ung 100% Chuc nang bat buoc:
- *   1. Luu van ban bang DSLK kep (DoublyLinkedLineBuffer), moi nut la 1 dong.
- *   2. Chen dong (truoc/sau), xoa dong, sua dong; di chuyen con tro dong (len/xuong/dau/cuoi/goto).
- *   3. Undo va Redo khong gioi han so buoc bang 2 ngan xep tu cai dat (undoStack & redoStack).
- *   4. Tim va thay the (dong hien tai / toan van ban); Mo va luu file .txt.
- *
- * Dap ung 100% 2 Yeu cau nang cao:
- *   5. Gop nhieu thao tac lien tiep thanh 1 buoc Undo:
- *      - Che do gom nhom chu dong: beginGroup(label) ... commitGroup()
- *      - Che do tu dong gop (Auto-Group): setAutoGroup(true) gop sua lien tiep cung 1 dong hoac chen lien tiep!
- *   6. Gioi han bo nho danh cho lich su thao tac: setHistoryMemoryLimit(maxBytes) (0 = khong gioi han).
- */
 public class UndoRedoEditor {
     private final DoublyLinkedLineBuffer buffer;
     private final ActionStack undoStack;
     private final ActionStack redoStack;
 
-    // Trang thai file hien tai
     private String currentFilePath;
 
-    // Nang cao 1A: Gom nhom chu dong (BEGIN ... COMMIT) bang mang dong tu cai dat
     private boolean groupingActive;
     private String currentGroupLabel;
     private EditAction[] pendingGroupActions;
     private int pendingGroupCount;
 
-    // Nang cao 1B: Che do tu dong gop cac thao tac lien tiep (Auto-Group / Coalescing)
     private boolean autoGroupEnabled;
-    private boolean canCoalesceNext; // Bi ngat khi di chuyen con tro, Undo/Redo, hoac doi loai lenh
+    private boolean canCoalesceNext;
 
     public UndoRedoEditor() {
         this.buffer = new DoublyLinkedLineBuffer();
@@ -87,11 +69,6 @@ public class UndoRedoEditor {
         this.canCoalesceNext = false;
     }
 
-    // ==================== NANG CAO 2: GIOI HAN BO NHO LICH SU ====================
-
-    /**
-     * Dat gioi han bo nho (byte) cho lich su thao tac (0 = khong gioi han so buoc).
-     */
     public void setHistoryMemoryLimit(long maxBytes) {
         undoStack.setMaxMemoryBytes(maxBytes);
         redoStack.setMaxMemoryBytes(maxBytes);
@@ -115,21 +92,16 @@ public class UndoRedoEditor {
         if (limit <= 0) {
             return;
         }
-        // Uu tien day lenh cu nhat o day undoStack trong O(1)
+
         while (undoStack.size() > 1 && getTotalHistoryMemoryBytes() > limit) {
             undoStack.evictOldest();
         }
-        // Neu van vuot han muc do redoStack qua lon, day bot tu day redoStack
+
         while (redoStack.size() > 0 && getTotalHistoryMemoryBytes() > limit) {
             redoStack.evictOldest();
         }
     }
 
-    // ==================== NANG CAO 1A: GOP THAO TAC CHU DONG (BEGIN..COMMIT) ====================
-
-    /**
-     * Bat dau mot phien gop nhieu thao tac lien tiep thanh 1 buoc Undo duy nhat.
-     */
     public boolean beginGroup(String label) {
         if (groupingActive) {
             return false;
@@ -141,10 +113,6 @@ public class UndoRedoEditor {
         return true;
     }
 
-    /**
-     * Ket thuc phien gop va day toan bo cac thao tac vua lam thanh 1 buoc Undo duy nhat!
-     * Tra ve so thao tac da duoc gop.
-     */
     public int commitGroup() {
         if (!groupingActive) {
             return -1;
@@ -187,17 +155,12 @@ public class UndoRedoEditor {
         pendingGroupCount = 0;
     }
 
-    // ==================== CHUC NANG BAT BUOC: CHEN, XOA, SUA DONG ====================
-
-    /**
-     * Chen 1 dong moi ngay SAU dong con tro hien tai (neu van ban rong -> thanh dong 1): O(1).
-     */
     public void insertLineAfter(String text) {
         LineNode cursorBefore = buffer.getCursorNode();
         int lineBefore = buffer.getCursorLineNumber();
 
         LineNode left = cursorBefore;
-        LineNode right = cursorBefore.next; // Khi rong: headSentinel.next == tailSentinel!
+        LineNode right = cursorBefore.next;
         LineNode newNode = new LineNode(text);
         int lineAfter = lineBefore + 1;
 
@@ -214,9 +177,6 @@ public class UndoRedoEditor {
         recordNewAction(action);
     }
 
-    /**
-     * Chen 1 dong moi ngay TRUOC dong con tro hien tai (neu van ban rong -> thanh dong 1): O(1).
-     */
     public void insertLineBefore(String text) {
         if (buffer.isEmpty()) {
             insertLineAfter(text);
@@ -230,7 +190,7 @@ public class UndoRedoEditor {
         LineNode newNode = new LineNode(text);
 
         buffer.spliceIn(left, right, newNode, newNode, 1);
-        buffer.restoreCursor(newNode, lineBefore); // Dong moi chiem dung so thu tu lineBefore
+        buffer.restoreCursor(newNode, lineBefore);
 
         EditAction action = EditAction.forLineStructure(
                 ActionType.INSERT_LINE, true,
@@ -242,10 +202,6 @@ public class UndoRedoEditor {
         recordNewAction(action);
     }
 
-    /**
-     * Sua noi dung cua dong con tro hien tai: O(1).
-     * Tra ve false neu van ban rong hoac noi dung moi trung khop noi dung cu.
-     */
     public boolean editCurrentLine(String newText) {
         if (buffer.isEmpty()) {
             return false;
@@ -264,11 +220,6 @@ public class UndoRedoEditor {
         return true;
     }
 
-    /**
-     * Xoa dong con tro hien tai: O(1).
-     * Con tro sau khi xoa: uu tien chuyen xuong dong ke tiep; neu xoa dong cuoi thi lui len dong tren;
-     * neu xoa dong duy nhat thi ve headSentinel (dong 0).
-     */
     public boolean deleteCurrentLine() {
         if (buffer.isEmpty()) {
             return false;
@@ -305,9 +256,6 @@ public class UndoRedoEditor {
         return true;
     }
 
-    /**
-     * Xoa toan bo cac dong trong van ban trong O(1) (van ho tro Undo khoi phuc O(1)).
-     */
     public boolean clearAll() {
         if (buffer.isEmpty()) {
             return false;
@@ -335,8 +283,6 @@ public class UndoRedoEditor {
         return true;
     }
 
-    // ==================== CHUC NANG BAT BUOC: DI CHUYEN CON TRO DONG ====================
-
     public boolean moveUp() {
         canCoalesceNext = false;
         return buffer.moveUp();
@@ -362,16 +308,10 @@ public class UndoRedoEditor {
         buffer.moveToLine(targetLine);
     }
 
-    // ==================== CHUC NANG BAT BUOC: TIM VA THAY THE ====================
-
     public SearchMatchList find(String keyword) {
         return FindReplaceEngine.findAll(buffer, keyword);
     }
 
-    /**
-     * Thay the tat ca chuoi con 'target' bang 'replacement' tren DONG HIEN TAI (co Undo/Redo).
-     * Tra ve so lan da thay the.
-     */
     public int replaceInCurrentLine(String target, String replacement) {
         if (buffer.isEmpty() || target == null || target.length() == 0) {
             return 0;
@@ -389,11 +329,6 @@ public class UndoRedoEditor {
         return occurrences;
     }
 
-    /**
-     * Thay the tat ca chuoi con 'target' bang 'replacement' tren TOAN BO VAN BAN.
-     * Gop tat ca cac dong bi thay doi thanh 1 buoc Undo (BATCH) duy nhat!
-     * Tra ve tong so lan da thay the.
-     */
     public int replaceAll(String target, String replacement) {
         if (buffer.isEmpty() || target == null || target.length() == 0) {
             return 0;
@@ -434,11 +369,6 @@ public class UndoRedoEditor {
         return totalReplacements;
     }
 
-    // ==================== CHUC NANG BAT BUOC: MO VA LUU FILE ====================
-
-    /**
-     * Mo file .txt, nap tung dong vao DSLK kep va khoi tao lai lich su Undo/Redo cho tai lieu moi.
-     */
     public int openFile(String filePath) throws IOException {
         int linesLoaded = FileStorage.loadIntoBuffer(filePath, buffer);
         this.currentFilePath = filePath;
@@ -451,9 +381,6 @@ public class UndoRedoEditor {
         return linesLoaded;
     }
 
-    /**
-     * Luu toan bo cac dong hien tai ra file .txt (neu filePath rong thi luu vao currentFilePath).
-     */
     public int saveFile(String filePath) throws IOException {
         String targetPath = (filePath == null || filePath.trim().length() == 0)
                 ? currentFilePath
@@ -466,14 +393,9 @@ public class UndoRedoEditor {
         return saved;
     }
 
-    // ==================== CHUC NANG BAT BUOC: UNDO & REDO ====================
-
-    /**
-     * Hoan tac thao tac gan nhat (Ctrl + Z): O(1) cho thao tac don, O(m) cho nhom m thao tac gop.
-     */
     public boolean undo() {
         if (groupingActive) {
-            commitGroup(); // Tu dong chot nhom dang do truoc khi Undo
+            commitGroup();
         }
         if (undoStack.isEmpty()) {
             return false;
@@ -485,9 +407,6 @@ public class UndoRedoEditor {
         return true;
     }
 
-    /**
-     * Lam lai thao tac vua hoan tac (Ctrl + Y): O(1) cho thao tac don, O(m) cho nhom m thao tac gop.
-     */
     public boolean redo() {
         if (groupingActive) {
             commitGroup();
@@ -504,7 +423,7 @@ public class UndoRedoEditor {
 
     private void applyUndo(EditAction action) {
         if (action.type == ActionType.BATCH) {
-            // Dao nguoc theo thu tu NGUOC lai tu cuoi ve dau (LIFO)
+
             for (int i = action.subCount - 1; i >= 0; i--) {
                 applyUndo(action.subActions[i]);
             }
@@ -526,7 +445,7 @@ public class UndoRedoEditor {
 
     private void applyRedo(EditAction action) {
         if (action.type == ActionType.BATCH) {
-            // Tai thuc thi theo thu tu XUOI tu dau den cuoi
+
             for (int i = 0; i < action.subCount; i++) {
                 applyRedo(action.subActions[i]);
             }
@@ -546,9 +465,6 @@ public class UndoRedoEditor {
         buffer.restoreCursor(action.cursorAfterNode, action.cursorAfterLine);
     }
 
-    /**
-     * Dua toan bo bo dem, 2 ngan xep va cai dat ve trang thai khoi tao (phuc vu DEMO).
-     */
     public void resetAll() {
         if (!buffer.isEmpty()) {
             buffer.spliceOut(buffer.getHeadSentinel(), buffer.getTailSentinel(), buffer.getLineCount());
@@ -568,21 +484,17 @@ public class UndoRedoEditor {
         canCoalesceNext = false;
     }
 
-    // ==================== DIEU PHOI GHI LICH SU & TU DONG GOP ====================
-
     private void recordNewAction(EditAction action) {
-        // Neu dang trong phien BEGIN ... COMMIT -> thu gom vao mang tam va xoa nhanh Redo cu
+
         if (groupingActive) {
             redoStack.clear();
             appendToPendingGroup(action);
             return;
         }
 
-        // Neu dang bat che do tu dong gop (Auto-Group) -> thu gop vao dinh undoStack
         if (autoGroupEnabled && canCoalesceNext && !undoStack.isEmpty()) {
             EditAction top = undoStack.peek();
 
-            // Truong hop 1: Sua lien tiep cung 1 dong -> gop truc tiep oldText goc voi newText moi!
             if (action.type == ActionType.EDIT_LINE
                     && top.type == ActionType.EDIT_LINE
                     && top.targetNode == action.targetNode) {
@@ -595,7 +507,6 @@ public class UndoRedoEditor {
                 return;
             }
 
-            // Truong hop 2: Chen lien tiep nhieu dong -> gop thanh 1 BATCH("AUTO_INSERT")
             if (action.type == ActionType.INSERT_LINE) {
                 if (top.type == ActionType.INSERT_LINE) {
                     EditAction[] pair = new EditAction[]{top, action};
@@ -624,7 +535,7 @@ public class UndoRedoEditor {
 
     private void pushUndoAndClearRedo(EditAction action) {
         undoStack.push(action);
-        redoStack.clear(); // QUY TAC VANG: moi thao tac moi phai xoa sach nhanh Redo cu!
+        redoStack.clear();
         enforceCombinedMemoryLimit();
     }
 }

@@ -1,9 +1,5 @@
 package dsa.editor.ui;
 
-/**
- * Bo phan tich cu phap dong lenh tu cai dat (thay the hoan toan Scanner / StringTokenizer / Regex).
- * Tach 1 dong nhap thanh [command viet HOA, argument giu nguyen khoang trang].
- */
 public class CommandParser {
     public final String command;
     public final String argument;
@@ -31,16 +27,12 @@ public class CommandParser {
         }
         String cmd = rawLine.substring(cmdStart, i).toUpperCase();
         if (i < n && rawLine.charAt(i) == ' ') {
-            i++; // Bo qua dung 1 dau cach ngan cach giua ten lenh va tham so
+            i++;
         }
         String arg = (i <= n) ? rawLine.substring(i) : "";
         return new CommandParser(cmd, arg);
     }
 
-    /**
-     * Tu chuyen chuoi sang so nguyen khong am an toan (khong dung Scanner / try-catch).
-     * Tra ve -1 neu chuoi khong hop le hoac tran int.
-     */
     public static int parseNonNegativeInt(String s) {
         long val = parseNonNegativeLong(s);
         if (val < 0 || val > Integer.MAX_VALUE) {
@@ -49,10 +41,6 @@ public class CommandParser {
         return (int) val;
     }
 
-    /**
-     * Tu chuyen chuoi sang so long khong am (dung cho lenh MEMLIMIT <bytes>).
-     * Tra ve -1 neu chuoi khong hop le.
-     */
     public static long parseNonNegativeLong(String s) {
         if (s == null) return -1;
         String trimmed = s.trim();
@@ -67,11 +55,6 @@ public class CommandParser {
         return val;
     }
 
-    /**
-     * Tach tham so dang "<tu_cu> | <tu_moi>" cho lenh REP / REPALL bang dau '|'.
-     * Tra ve mang 2 phan tu [tu_cu, tu_moi] hoac null neu khong co dau '|'.
-     * Ho tro ca chuoi thay the co dau cach (VD: "REP xin chao | hello world").
-     */
     public static String[] splitByPipe(String arg) {
         if (arg == null) return null;
         int sep = -1;
@@ -86,7 +69,7 @@ public class CommandParser {
         }
         String left = arg.substring(0, sep);
         String right = arg.substring(sep + 1);
-        // Bo 1 dau cach trang tri quanh dau '|' neu nguoi dung go "cu | moi"
+
         if (left.length() > 0 && left.charAt(left.length() - 1) == ' ') {
             left = left.substring(0, left.length() - 1);
         }
